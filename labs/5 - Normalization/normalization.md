@@ -2,80 +2,69 @@
 
 ## 1. Мета роботи
 
-Метою лабораторної роботи є аналіз структури бази даних Game Library, визначення функціональних залежностей між атрибутами, перевірка відповідності таблиць нормальним формам та виявлення можливих проблем надлишковості даних.
+Метою роботи є аналіз структури бази даних Game Library, визначення функціональних залежностей між атрибутами, перевірка таблиць на відповідність першій, другій та третій нормальним формам, а також обґрунтування необхідних змін для забезпечення цілісності даних і зменшення надлишковості.
 
 ## 2. Аналіз початкової структури бази даних
 
-Для аналізу використано базу даних `game_library_db`, створену в попередніх лабораторних роботах.
+Для виконання роботи використано базу даних `game_library_db`, створену під час лабораторної роботи № 2.
 
-База даних містить 10 таблиць:
+Початкова схема містить 10 таблиць:
 
-- `users` — інформація про користувачів;
-- `games` — інформація про ігри;
-- `genres` — перелік ігрових жанрів;
-- `libraries` — бібліотеки користувачів;
-- `purchases` — інформація про покупки;
-- `library_game` — зв'язок між бібліотеками та іграми;
-- `game_genre` — зв'язок між іграми та жанрами;
-- `reviews` — відгуки користувачів;
-- `achievements` — досягнення в іграх;
-- `user_achievement` — інформація про отримані користувачами досягнення.
+| Таблиця | Призначення |
+|---|---|
+| `users` | Зберігання інформації про користувачів |
+| `games` | Зберігання інформації про ігри |
+| `genres` | Зберігання жанрів ігор |
+| `libraries` | Бібліотеки користувачів |
+| `purchases` | Інформація про придбання ігор |
+| `library_game` | Зв'язок між бібліотеками та іграми |
+| `game_genre` | Зв'язок між іграми та жанрами |
+| `reviews` | Відгуки користувачів про ігри |
+| `achievements` | Досягнення в іграх |
+| `user_achievement` | Досягнення, отримані користувачами |
 
-Під час перевірки структури встановлено, що таблиці мають первинні ключі, а для зв'язків між ними використовуються зовнішні ключі.
+У базі даних використано первинні ключі для ідентифікації записів, зовнішні ключі для встановлення зв'язків між таблицями, а також обмеження `UNIQUE` та `CHECK` для забезпечення цілісності даних.
 
-Також виявлено обмеження `UNIQUE` для окремих атрибутів і комбінацій полів, що запобігають появі повторюваних значень.
+### 2.1. Структура початкових таблиць
 
-## 3. Функціональні залежності
+Нижче наведено атрибути таблиць та їхні ключі.
 
-На основі первинних ключів та обмежень у базі даних визначено такі функціональні залежності:
+| Таблиця | Атрибути | Первинний ключ |
+|---|---|---|
+| `users` | user_id, nickname, name, email, avatar, login, password_hash, created_at | user_id |
+| `games` | game_id, title, description, release_date, price, developer, publisher, cover_url | game_id |
+| `genres` | genre_id, name, description | genre_id |
+| `libraries` | library_id, user_id | library_id |
+| `purchases` | purchase_id, user_id, game_id, purchase_date, price, payment_method | purchase_id |
+| `library_game` | id, library_id, game_id, added_at | id |
+| `game_genre` | id, game_id, genre_id | id |
+| `reviews` | review_id, user_id, game_id, rating, comment, created_at | review_id |
+| `achievements` | achievement_id, game_id, name, description | achievement_id |
+| `user_achievement` | id, achievement_id, user_id, unlocked_at | id |
+
+Для таблиць `users` та `genres` також існують альтернативні кандидатні ключі: `email`, `login` та `name` відповідно. У таблиці `libraries` атрибут `user_id` має обмеження унікальності. У таблицях зв'язків додатково встановлено унікальність відповідних пар зовнішніх ключів.
+
+### 2.2. Функціональні залежності
+
+Функціональна залежність визначає зв'язок між атрибутами таблиці, за якого значення одного атрибута або набору атрибутів однозначно визначає значення інших атрибутів.
+
+На основі структури таблиць та встановлених обмежень визначено такі функціональні залежності:
 
 | Таблиця | Функціональні залежності |
 |---|---|
-| `users` | `user_id → nickname, name, email, avatar, login, password_hash, created_at` |
-| `users` | `email → user_id, nickname, name, avatar, login, password_hash, created_at` |
-| `users` | `login → user_id, nickname, name, email, avatar, password_hash, created_at` |
-| `games` | `game_id → title, description, release_date, price, developer, publisher, cover_url` |
-| `genres` | `genre_id → name, description` |
-| `genres` | `name → genre_id, description` |
-| `libraries` | `library_id → user_id; user_id → library_id` |
-| `purchases` | `purchase_id → user_id, game_id, purchase_date, price, payment_method` |
-| `library_game` | `id → library_id, game_id, added_at` |
-| `library_game` | `(library_id, game_id) → id, added_at` |
-| `game_genre` | `id → game_id, genre_id` |
-| `game_genre` | `(game_id, genre_id) → id` |
-| `reviews` | `review_id → user_id, game_id, rating, comment, created_at` |
-| `achievements` | `achievement_id → game_id, name, description` |
-| `user_achievement` | `id → achievement_id, user_id, unlocked_at` |
-| `user_achievement` | `(achievement_id, user_id) → id, unlocked_at` |
+| `users` | user_id → nickname, name, email, avatar, login, password_hash, created_at; email → user_id; login → user_id |
+| `games` | game_id → title, description, release_date, price, developer, publisher, cover_url |
+| `genres` | genre_id → name, description; name → genre_id |
+| `libraries` | library_id → user_id; user_id → library_id |
+| `purchases` | purchase_id → user_id, game_id, purchase_date, price, payment_method |
+| `library_game` | id → library_id, game_id, added_at; (library_id, game_id) → id, added_at |
+| `game_genre` | id → game_id, genre_id; (game_id, genre_id) → id |
+| `reviews` | review_id → user_id, game_id, rating, comment, created_at |
+| `achievements` | achievement_id → game_id, name, description |
+| `user_achievement` | id → achievement_id, user_id, unlocked_at; (achievement_id, user_id) → id, unlocked_at |
 
-Для таблиці `users` додатковими кандидатними ключами є `email` та `login`. Для таблиці `genres` — атрибут `name`. У таблиці `libraries` атрибут `user_id` також є унікальним.
+У таблицях `library_game`, `game_genre` та `user_achievement` унікальні комбінації зовнішніх ключів також визначають відповідні записи. Це дозволяє уникнути повторного додавання однакових зв'язків.
 
-У таблицях `library_game`, `game_genre` та `user_achievement` додатковими кандидатними ключами є комбінації відповідних зовнішніх ключів, оскільки для них встановлено обмеження `UNIQUE`.
+Для таблиці `purchases` атрибут `price` зберігає ціну гри на момент придбання. Тому він залежить від конкретного запису про покупку, а не лише від `game_id`.
 
-## 4. Перевірка нормальних форм
-
-### 4.1. Перша нормальна форма (1НФ)
-
-Усі перевірені таблиці відповідають першій нормальній формі.
-
-Атрибути містять окремі значення, повторювані групи стовпців відсутні. Кожен запис має власний ідентифікатор або визначений ключ.
-
-### 4.2. Друга нормальна форма (2НФ)
-
-Таблиці відповідають другій нормальній формі, оскільки не виявлено неключових атрибутів, які залежать лише від частини складеного кандидатного ключа.
-
-У таблицях із простими первинними ключами часткові залежності неможливі. У таблицях зв'язків додаткові атрибути залежать від повної комбінації ключових полів.
-
-### 4.3. Третя нормальна форма (3НФ)
-
-За встановленими функціональними залежностями таблиці відповідають третій нормальній формі: неключові атрибути залежать від ключів, а підтверджених транзитивних залежностей між неключовими атрибутами не виявлено.
-
-Для таблиці `games` окремо перевірено значення розробників та видавців. У наявних записах кожному розробнику відповідає один видавець, проте цього недостатньо, щоб встановити таку залежність як обов'язкове правило предметної області.
-
-## 5. Висновок попереднього аналізу
-
-Проведений аналіз показав, що початкова структура бази даних має впорядковану систему таблиць, первинних і зовнішніх ключів та обмежень унікальності.
-
-За наявними даними й оголошеними функціональними залежностями явних порушень 1НФ, 2НФ та 3НФ не виявлено.
-
-За результатами попереднього аналізу необхідності в декомпозиції наявних таблиць не виявлено. Подальші зміни структури бази даних виконуватимуться лише за наявності обґрунтованих порушень нормальних форм або виявлених аномалій.
+**Висновок:** визначені функціональні залежності будуть використані для подальшої перевірки нормальних форм та виявлення можливих часткових і транзитивних залежностей.
